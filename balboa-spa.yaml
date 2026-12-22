@@ -1,0 +1,274 @@
+# ESPHome: Balboa hot tub on an M5Stack AtomS3 (Lite) + Atomic RS485 Base
+# Uses the balboa_spa component by Brian Feucht (BSD 2-Clause):
+# https://github.com/brianfeucht/esphome-balboa-spa
+# Added here: a watchdog for commands the spa ignores, and a filter schedule sync at boot.
+# Search for "FILL IN": every line you have to change has that marker.
+
+substitutions:
+  timezone: "Europe/Brussels"   # <<< FILL IN: your time zone
+  uart_tx_pin: GPIO6            # AtomS3 / AtomS3 Lite: 6.  Atom Lite: 19
+  uart_rx_pin: GPIO5            # AtomS3 / AtomS3 Lite: 5.  Atom Lite: 22
+
+esphome:
+  name: balboa-spa
+  friendly_name: Balboa Spa
+  platformio_options:
+    board_build.extra_flags:
+      - "-DARDUINO_USB_CDC_ON_BOOT=0"   # needed for ESP32-S3 with the Arduino framework
+  on_boot:
+    priority: -100
+    then:
+      - delay: 10s
+      - button.press: spa_sync_time_button
+
+esp32:
+  board: esp32-s3-devkitc-1     # Atom Lite: use m5stack-atom and remove platformio_options above
+  framework:
+    type: arduino
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/brianfeucht/esphome-balboa-spa
+      ref: main
+    components: [balboa_spa]
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Balboa-Spa fallback"
+    password: !secret fallback_ap_password
+
+api:
+  encryption:
+    key: !secret balboa_spa_api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+web_server:
+  port: 80
+  auth:
+    username: !secret web_username
+    password: !secret web_password
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    timezone: ${timezone}
+
+logger:
+  level: INFO
+
+uart:
+  id: spa_uart_bus
+  tx_pin: ${uart_tx_pin}
+  rx_pin: ${uart_rx_pin}
+  baud_rate: 115200
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 1024
+
+balboa_spa:
+  id: spa
+  uart_id: spa_uart_bus
+  spa_temp_scale: C             # <<< FILL IN: C or F, the unit your spa panel shows
+  esphome_temp_scale: C
+
+climate:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    name: "Thermostat"
+    visual:
+      min_temperature: 10 °C
+      max_temperature: 40 °C
+      temperature_step: 0.5 °C
+
+fan:
+  # Jets as fan entities: in my setup these were more stable than switches.
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    jet_1:
+      name: "Jet 1"
+      discard_updates: 20
+    # jet_2:                    # <<< FILL IN: remove the # if you have a second jet
+    #   name: "Jet 2"
+
+switch:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    light:
+      name: "Lights"
+
+button:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    sync_time:
+      id: spa_sync_time_button
+      name: "Sync Spa Time"
+    disable_filter2:
+      name: "Disable Filter 2"
+    request_fault_log:
+      name: "Request Fault Log"
+  - platform: restart
+    name: "Restart"
+
+sensor:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    fault_code:
+      name: "Fault Code"
+    fault_days_ago:
+      name: "Fault Days Ago"
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 120s
+    entity_category: diagnostic
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 120s
+    entity_category: diagnostic
+
+binary_sensor:
+  # On as long as the spa carries out our commands (its clock follows Home Assistant).
+  - platform: template
+    id: spa_accepts_commands
+    name: "Spa Accepts Commands"
+    entity_category: diagnostic
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    highrange:
+      name: "High Range"
+    circulation:
+      name: "Circulation Pump"
+    restmode:
+      name: "Rest Mode"
+    heatstate:
+      name: "Heater"
+    connected:
+      name: "Connected"
+
+text_sensor:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    spa_time:
+      name: "Spa Time"
+      id: spa_time_sensor
+    filter1_config:
+      name: "Filter 1 Config"
+    filter2_config:
+      name: "Filter 2 Config"
+    fault_message:
+      name: "Fault Message"
+    fault_log_time:
+      name: "Fault Log Time"
+
+text:
+  - platform: balboa_spa
+    balboa_spa_id: spa
+    spa_time:
+      name: "Set Spa Time"
+      mode: TEXT
+    filter1_start_time:
+      name: "Set Filter 1 Start Time"
+      mode: TEXT
+      id: filter1_start_text
+    filter1_duration:
+      name: "Set Filter 1 Duration"
+      mode: TEXT
+      id: filter1_duration_text
+      on_value:
+        then:
+          - script.execute: filter_sync
+    filter2_start_time:
+      name: "Set Filter 2 Start Time"
+      mode: TEXT
+      id: filter2_start_text
+    filter2_duration:
+      name: "Set Filter 2 Duration"
+      mode: TEXT
+      id: filter2_duration_text
+
+# WATCHDOG
+# Every 5 minutes: does the spa clock match Home Assistant?
+#  - More than 2 minutes off: set the clock again.
+#  - Third failed check in a row: the spa no longer carries out our commands (for example
+#    after a power cut of the spa). Restart the ESP so it registers again, 3 times at most.
+globals:
+  - id: clock_errors
+    type: int
+    restore_value: no
+    initial_value: '0'
+  - id: watchdog_restarts
+    type: int
+    restore_value: yes
+    initial_value: '0'
+
+interval:
+  - interval: 5min
+    startup_delay: 2min
+    then:
+      - lambda: |-
+          if (!id(spa).is_communicating()) return;
+          auto now = id(ha_time).now();
+          if (!now.is_valid()) return;
+          int h, m;
+          if (sscanf(id(spa_time_sensor).state.c_str(), "%d:%d", &h, &m) != 2) return;
+          int diff = abs((h * 60 + m) - (now.hour * 60 + now.minute));
+          if (diff > 720) diff = 1440 - diff;
+
+          if (diff <= 2) {
+            id(clock_errors) = 0;
+            if (id(watchdog_restarts) != 0) id(watchdog_restarts) = 0;
+            id(spa_accepts_commands).publish_state(true);
+            return;
+          }
+
+          id(clock_errors) += 1;
+          ESP_LOGW("spa_watchdog", "Spa clock %s is %d min off (attempt %d)",
+                   id(spa_time_sensor).state.c_str(), diff, id(clock_errors));
+          if (id(clock_errors) < 3) {
+            id(spa_sync_time_button).press();
+            return;
+          }
+
+          id(spa_accepts_commands).publish_state(false);
+          if (id(watchdog_restarts) < 3) {
+            id(watchdog_restarts) += 1;
+            ESP_LOGE("spa_watchdog", "Spa ignores commands, restarting to register again (%d/3)",
+                     id(watchdog_restarts));
+            App.safe_reboot();
+          } else {
+            ESP_LOGE("spa_watchdog", "Still ignored after 3 restarts, no more automatic restarts");
+            id(spa_sync_time_button).press();
+          }
+
+# FILTER SYNC (once after every boot)
+# After a restart the component's own filter targets are 00:00. Every filter command, also
+# "Disable Filter 2", sends those along and would overwrite filter 1. So we first copy what the
+# spa really reports. A duration of 0:00 is never sent.
+script:
+  - id: filter_sync
+    mode: restart
+    then:
+      - delay: 2s
+      - lambda: |-
+          static bool synced = false;
+          if (synced) return;
+          int sh, sm, dh, dm;
+          if (sscanf(id(filter1_start_text).state.c_str(), "%d:%d", &sh, &sm) != 2) return;
+          if (sscanf(id(filter1_duration_text).state.c_str(), "%d:%d", &dh, &dm) != 2) return;
+          if (dh == 0 && dm == 0) return;
+          int ah, am, bh, bm;
+          if (sscanf(id(filter2_start_text).state.c_str(), "%d:%d", &ah, &am) == 2 &&
+              sscanf(id(filter2_duration_text).state.c_str(), "%d:%d", &bh, &bm) == 2 &&
+              (bh > 0 || bm > 0)) {
+            id(spa).set_filter2_config(ah, am, bh, bm);
+          }
+          id(spa).set_filter1_config(sh, sm, dh, dm);
+          synced = true;
+          ESP_LOGI("filter_sync", "Filter 1 target copied from spa: %02d:%02d, duration %02d:%02d",
+                   sh, sm, dh, dm);

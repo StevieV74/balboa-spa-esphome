@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 430" font-family="Arial,sans-serif" font-size="15" fill="#1f2328">
+<rect width="900" height="430" fill="#fff"/>
+<text x="30" y="36" font-size="21" font-weight="bold">Balboa spa to Atomic RS485 Base + AtomS3</text>
+<text x="30" y="60" fill="#b42318">Switch the spa off at the breaker before you open the control box.</text>
+<g fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"><rect x="30" y="90" width="280" height="230" rx="8"/><rect x="520" y="90" width="170" height="230" rx="8"/><rect x="750" y="120" width="120" height="170" rx="8"/></g>
+<g font-weight="bold"><text x="45" y="118">Balboa 4-pin connector</text><text x="535" y="118">Atomic RS485 Base</text><text x="768" y="150">AtomS3</text></g>
+<text x="45" y="160">Pin 1: +12 to 15 V DC</text><text x="45" y="205">Pin 2: RS485 D+ (Balboa "B")</text><text x="45" y="250">Pin 3: RS485 D- (Balboa "A")</text><text x="45" y="295">Pin 4: GND</text>
+<text x="535" y="160">12V (DC in)</text><text x="535" y="205">A</text><text x="535" y="250">B</text><text x="535" y="295">GND</text>
+<g fill="none" stroke-width="3"><path d="M310 155H520" stroke="#cf222e"/><path d="M310 200H520" stroke="#9a6700"/><path d="M310 245H520" stroke="#0969da"/><path d="M310 290H520" stroke="#1f2328"/><path d="M690 205H750" stroke="#57606a" stroke-width="8"/></g>
+<text x="768" y="185" font-size="13">stacks on top</text><text x="768" y="215" font-size="13">TX = GPIO6</text><text x="768" y="235" font-size="13">RX = GPIO5</text>
+<g font-size="13"><text x="30" y="352">Pin numbers follow the community protocol documentation. Wire colours differ per spa: measure pin 1 against pin 4 first.</text>
+<text x="30" y="374">Balboa and M5Stack name A and B the other way round. No data in the log? Swap the two RS485 wires, never the 12 V and GND wires.</text>
+<text x="30" y="396">The base turns the spa's 12 V into 5 V for the AtomS3. Never connect USB and the spa's 12 V at the same time.</text></g>
+</svg>
