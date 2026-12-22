@@ -1,6 +1,6 @@
 # Photos
 
-Upload photos to this folder with the names below. Then remove the comment marks around the photos in the main README.
+These photos are still missing. Upload them to this folder with the names below. Then remove the comment marks around the photos in the main README.
 
 | File name | What to photograph |
 | --- | --- |
