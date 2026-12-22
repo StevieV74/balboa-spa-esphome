@@ -45,12 +45,16 @@ You also need Home Assistant with ESPHome Device Builder, and 2.4 GHz Wi-Fi at t
 
 The pin numbers come from the [community documentation of the Balboa protocol](https://github.com/ccutrer/balboa_worldwide_app/wiki#physical-layer), so check them on your own board:
 
-1. Breaker off. Find a free 4-pin connector on the controller, or use a Y-splitter on the cable of the control panel.
+1. Breaker off. Find a free 4-pin connector on the controller. On the [Balboa diagram for a BP21 board](https://www.balboawater.com/wp-content/uploads/2025/03/BP21MS2B-Current.pdf) these are **J34** and **J35**: one for the control panel, the other for a Wi-Fi module. Other boards can differ. Both in use? Then you need a Y-splitter on the cable of the control panel.
 2. Breaker on, touch nothing else, and measure DC voltage. Pin 1 against pin 4 must give 12 to 15 V.
 3. Breaker off again. Connect the four wires.
 4. Keep the two RS485 wires twisted together.
 
 Wire colours differ per spa. Go by the measurement, not by the colour.
+
+![Inside the control box of my spa](images/control-box.jpg)
+
+*Inside my control box. Go by the number printed next to a connector, not by its shape or position. White plugs such as **J1, J9, J21 and J33 carry 230 V** on the BP21 diagram, also those close to the low-voltage part.*
 
 ## Installation
 
@@ -100,7 +104,7 @@ Heating on solar surplus is a logical next step: change the temperature of the t
 ![The module next to the spa controller](images/module-installed.jpg)
 ![The connector on the spa board](images/spa-connector.jpg)
 -->
-Photos will follow.
+A photo of the module will follow.
 
 ## Support
 
