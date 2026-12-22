@@ -102,6 +102,10 @@ Heating on solar surplus is a logical next step: change the temperature of the t
 -->
 Photos will follow.
 
+## Support
+
+Did this save you some time? You can [buy me a coffee](https://buymeacoffee.com/steviev). Questions and improvements are welcome as an issue.
+
 ## Status
 
 The files here are a cleaned-up English version of what runs in my house. They pass the ESPHome 2026.12 and Home Assistant configuration checks, but I have not flashed them in exactly this form. If something is wrong, please open an issue.
