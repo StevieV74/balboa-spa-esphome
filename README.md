@@ -86,6 +86,14 @@ The spa has a limited number of slots for connected devices, and every ESP resta
 
 Heating on solar surplus is a logical next step: change the temperature of the thermostat entity from an automation. My own rules depend too much on my batteries and meter to be useful here.
 
+## Based on and related projects
+
+- [esphome-balboa-spa](https://github.com/brianfeucht/esphome-balboa-spa) by Brian Feucht: the component that this config uses. You need it, ESPHome downloads it by itself
+- [ESPHome-Balboa-Spa](https://github.com/Dakoriki/ESPHome-Balboa-Spa) by Dakoriki: the project that component is based on
+- [M5Tough-BalboaSpa-esphome](https://github.com/dhWasabi/M5Tough-BalboaSpa-esphome) by dhWasabi: the example I started from, for the M5Stack Tough
+- [balboa_worldwide_app](https://github.com/ccutrer/balboa_worldwide_app) by Cody Cutrer: documents the Balboa protocol and the connector
+- [esp32_balboa_spa](https://github.com/shomanjk/esp32_balboa_spa) by shomanjk: a complete firmware for the same M5Stack hardware, with MQTT instead of ESPHome. I used it before this config. Its wiki has a useful list of tested spas
+
 ## Photos
 
 <!-- Add photos to the images folder (see images/README.md), then remove the comment marks:
